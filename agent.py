@@ -20,6 +20,7 @@ from datetime import datetime
 
 from dotenv import load_dotenv
 
+import api_mode
 from exhibits import ROOT, TRACKS, norm_tracks
 from github_repo import GitHubRepo, RepoError, parse_repo_url
 
@@ -39,6 +40,9 @@ USAGE_LOG = ROOT / "data" / "usage.jsonl"
 
 
 def use_mock():
+    # Placeholder mode (api_mode.REAL_APIS = False): always mock, even if .env has a key.
+    if not api_mode.REAL_APIS:
+        return True
     return os.getenv("USE_MOCK", "true").strip().lower() != "false" or not os.getenv("ANTHROPIC_API_KEY")
 
 
@@ -224,6 +228,9 @@ def _is_timeout(e):
 
 
 def _client():
+    # Safety net: in placeholder mode nothing may reach Claude (every caller checks use_mock() first).
+    if not api_mode.REAL_APIS:
+        raise RuntimeError("Placeholder mode: Claude API calls are switched off (see api_mode.py).")
     import anthropic
     # key comes from ANTHROPIC_API_KEY (loaded from .env); one retry, never longer than CLAUDE_TIMEOUT per request
     return anthropic.Anthropic(timeout=CLAUDE_TIMEOUT, max_retries=1)

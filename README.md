@@ -117,6 +117,8 @@ Good to know: the hosted app's files reset whenever it restarts or wakes from sl
 
 ---
 
+> **Placeholder mode:** the app currently never calls Claude or GitHub (`REAL_APIS = False` in `api_mode.py`), so the repo agent and AI chat show recorded sample results. To use the real services, add new keys to `.env`, set `USE_MOCK=false` and set `REAL_APIS = True`.
+
 ## Project structure
 
 | File | What it does |

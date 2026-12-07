@@ -78,6 +78,7 @@ Gallery → **Your submissions** → **✏️ Edit** (or exhibit → **Edit this
 Exhibit (User mode) → bottom card **Build on this · open the GitHub repo ↗** → the current version's repo opens in a new tab (fork it there). To link your new project back, submit it with `?page=submit&fork=<slug>` (shows "You're building on X"; no button on the exhibit page leads there any more) → after publishing, the new exhibit says "Built on X" and both Project maps show the link.
 
 ## Mock mode for testing
+- **Placeholder mode is ON** (`api_mode.REAL_APIS = False`, Dec 2026: the Claude API key and GitHub token expired). The app never contacts Claude or GitHub, whatever `.env` says: `agent.use_mock()` is always True, `agent._client()` and `GitHubRepo()` refuse, `github_repo.check_public` accepts any well-formed link without a request, and `code_files._fetch` returns None (the code panel shows saved excerpts). To go live again: new keys in `.env`, `USE_MOCK=false`, and `REAL_APIS = True`.
 - **Mock mode** (`USE_MOCK=true`, the default without a key) always returns the sample "Module Mentor" draft, whatever repo you enter; use `data/mock/screenshot.png` with it. If Wi-Fi or the API fails, the live agent falls back to the cached result in `data/mock/`.
 - Test in a fresh browser window so "Your submissions" starts clean.
 
@@ -95,6 +96,7 @@ Exhibit (User mode) → bottom card **Build on this · open the GitHub repo ↗*
 - Study Wing / profile not started (only after everything above).
 
 ## Stack and rules
+- `api_mode.py`: the one switch for all outside services (`REAL_APIS`, see Mock mode).
 - Python (venv in `.venv`), Streamlit 1.67, `anthropic`, `requests`, `python-dotenv`, Pillow (`requirements.txt`).
 - **Docker:** `Dockerfile` + `.dockerignore` (python:3.12-slim, non-root user, listens on `$PORT` or 8501; `.env` is never copied in, pass secrets at run time: `docker run -p 8501:8501 --env-file .env taisp-hall`). Not needed for Streamlit Cloud or Render.
 - **No database:** one JSON file per exhibit in `data/exhibits/<slug>.json`, screenshots in `data/screenshots/`.

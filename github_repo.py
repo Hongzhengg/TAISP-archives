@@ -7,6 +7,8 @@ import re
 
 import requests
 
+import api_mode
+
 API = "https://api.github.com"
 MAX_FILE_BYTES = 60_000      # bigger files are cut off (and the agent is told so)
 MAX_LIST_ENTRIES = 200
@@ -35,6 +37,9 @@ def check_public(url):
         owner, name = parse_repo_url(url)
     except RepoError:
         return "bad_url", None, None
+    # Placeholder mode: don't contact GitHub; accept any well-formed link (the mock agent never reads it anyway).
+    if not api_mode.REAL_APIS:
+        return "ok", owner, name
     try:
         r = requests.get(f"{API}/repos/{owner}/{name}", timeout=GITHUB_TIMEOUT,
                          headers={"Accept": "application/vnd.github+json", "User-Agent": "hall-of-builds"})
@@ -54,6 +59,9 @@ def _clean_path(path):
 
 class GitHubRepo:
     def __init__(self, url):
+        # Safety net: in placeholder mode the live agent never runs, so nothing should get here.
+        if not api_mode.REAL_APIS:
+            raise RepoError("Placeholder mode: GitHub calls are switched off (see api_mode.py).")
         self.owner, self.name = parse_repo_url(url)
         self.session = requests.Session()
         self.session.headers["Accept"] = "application/vnd.github+json"

@@ -12,6 +12,7 @@ import re
 
 import requests
 
+import api_mode
 from exhibits import ROOT
 
 CACHE = ROOT / "data" / "cache" / "files"
@@ -43,6 +44,9 @@ def put(repo_url, commit, path, text):
 @functools.lru_cache(maxsize=256)
 def _fetch(owner, name, commit, path):
     """One read-only GitHub request per file per process; None on any failure (remembered, so no retry storm)."""
+    # Placeholder mode: no GitHub calls. None = "couldn't fetch", so the code panel shows the saved excerpts.
+    if not api_mode.REAL_APIS:
+        return None
     headers = {"Accept": "application/vnd.github.raw+json", "User-Agent": "hall-of-builds"}
     if os.getenv("GITHUB_TOKEN"):
         headers["Authorization"] = f"Bearer {os.environ['GITHUB_TOKEN']}"
