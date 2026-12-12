@@ -115,11 +115,13 @@ def simple_draft(files):
     body = re.sub(r"^===== .* =====$", "", text, flags=re.M)
     sections = re.split(r"^#{2,3}\s+(.+)$", body, flags=re.M)
     intro, pairs = sections[0], list(zip(sections[1::2], sections[2::2]))
-    steps, challenge = [], ""
+    steps, challenge, why = [], "", ""
     if pairs:
         for title, content in pairs:
             if not challenge and re.search(r"challenge|description|task|brief", title, re.I):
                 challenge = _step_from("", content)["text"][:600]
+            elif not why and re.search(r"why|lesson|takeaway|root cause|learn", title, re.I):
+                why = _step_from("", content)["text"][:900]
             elif not re.fullmatch(r"\s*flag\s*", title, re.I):
                 steps.append(_step_from(title, content))
         if not challenge:
@@ -135,8 +137,8 @@ def simple_draft(files):
             steps.append(_step_from("Solution", body))
     flags = FLAG_RE.findall(text)
     tools = [t for t in TOOLS_WE_KNOW if re.search(rf"(?<![\w-]){re.escape(t)}(?![\w-])", text, re.I)]
-    return {"summary": "Draft made without AI: please tidy up in review.", "challenge": challenge,
-            "steps": steps[:8], "why": "", "tools": tools, "topics": [], "flag": flags[-1] if flags else ""}
+    return {"summary": "", "challenge": challenge,
+            "steps": steps[:8], "why": why, "tools": tools, "topics": [], "flag": flags[-1] if flags else ""}
 
 
 def _scrub_flag(text, flag):
