@@ -90,13 +90,15 @@ def form_problems(f):
 # ---------- the writeup link ----------
 
 def parse_link(url):
-    """{'owner','repo','ref','path','url'} for a github.com repo/folder/file link, else None."""
+    """{'owner','repo','ref','path','url','key'} for a github.com repo/folder/file link, else None.
+    url keeps the original letter case (folder names are case-sensitive); key is lowercase, for spotting duplicates."""
     m = LINK_RE.match((url or "").strip())
     if not m:
         return None
     owner, repo, ref, path = m.group(1), m.group(2), m.group(3) or "", (m.group(4) or "").strip("/")
     norm = f"https://github.com/{owner}/{repo}" + (f"/tree/{ref}/{path}" if ref and path else f"/tree/{ref}" if ref else "")
-    return {"owner": owner, "repo": repo, "ref": ref, "path": path, "url": norm.lower().rstrip("/")}
+    norm = norm.rstrip("/")
+    return {"owner": owner, "repo": repo, "ref": ref, "path": path, "url": norm, "key": norm.lower()}
 
 
 def _session():
@@ -169,7 +171,7 @@ def find_secrets(files):
 # ---------- duplicates ----------
 
 def existing_links():
-    """Normalised links of writeups already on the site (data/ctf/*.json)."""
+    """Duplicate keys of writeups already on the site (data/ctf/*.json)."""
     links = set()
     for p in ctf.CTF_DIR.glob("*.json"):
         try:
@@ -178,7 +180,7 @@ def existing_links():
             continue
         for k in ("repo_url", "source_url"):
             if (link := parse_link(raw.get(k) or "")):
-                links.add(link["url"])
+                links.add(link["key"])
     return links
 
 
@@ -195,7 +197,7 @@ def other_open_issues_with(link, this_number, s=None):
         if issue.get("pull_request") or issue["number"] == this_number:
             continue
         other = parse_link(parse_issue_form(issue.get("body") or "")["link"])
-        if other and other["url"] == link["url"]:
+        if other and other["key"] == link["key"]:
             dupes.append(issue["number"])
     return dupes
 
@@ -237,7 +239,7 @@ def check_submission(number, body, s=None):
     link = parse_link(f["link"]) if f["link"] else None
     files = []
     if link and not problems:
-        if link["url"] in existing_links():
+        if link["key"] in existing_links():
             problems.append("This writeup is already on the site.")
         dupes = other_open_issues_with(link, number, s)
         if dupes:
